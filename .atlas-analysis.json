@@ -1,0 +1,66 @@
+{
+  "projectType": "general",
+  "projectName": "MusicBot",
+  "projectDescription": "A Discord bot for playing music from YouTube videos in voice channels with queue management and caching.",
+  "theme": "almond",
+  "primaryColor": "#dec546",
+  "lightColor": "#8a9c8a",
+  "darkColor": "#324959",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Setup",
+        "pages": [
+          "setup/installation",
+          "setup/configuration",
+          "setup/discord-bot"
+        ]
+      },
+      {
+        "group": "Usage",
+        "pages": [
+          "usage/commands",
+          "usage/playing-music",
+          "usage/queue-management"
+        ]
+      },
+      {
+        "group": "Advanced",
+        "pages": [
+          "advanced/architecture",
+          "advanced/troubleshooting"
+        ]
+      },
+      {
+        "group": "Community",
+        "pages": [
+          "contributing",
+          "support"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Play music from YouTube URLs or search queries",
+    "Queue system with skip functionality",
+    "Per-guild song caching for faster playback",
+    "Automatic inactivity disconnect",
+    "Multi-server support with isolated state",
+    "YouTube Data API integration for search"
+  ],
+  "publicApiSurface": [
+    "!play <song name or URL>",
+    "!skip",
+    "!leave",
+    "!ping",
+    "!author",
+    "!clearcache"
+  ]
+}
