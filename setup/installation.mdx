@@ -1,0 +1,84 @@
+---
+title: Installation
+description: Install Python dependencies and required system packages for MusicBot
+---
+
+## Prerequisites
+
+Before installing MusicBot, ensure you have the following installed on your system:
+
+- Python 3.8 or higher
+- pip (Python package manager)
+- ffmpeg (audio processing library)
+
+## Install Python dependencies
+
+Install the required Python packages using pip:
+
+```bash
+pip install discord.py yt-dlp pynacl python-dotenv
+```
+
+These packages provide:
+
+- **discord.py**: Discord API wrapper for building bots
+- **yt-dlp**: YouTube video/audio downloader
+- **pynacl**: Voice support for Discord
+- **python-dotenv**: Environment variable management
+
+## Install ffmpeg
+
+ffmpeg is required for audio processing and playback. Install it based on your operating system:
+
+<CodeGroup>
+
+```bash Ubuntu/Debian
+sudo apt update
+sudo apt install ffmpeg
+```
+
+```bash macOS
+brew install ffmpeg
+```
+
+```bash Windows (Chocolatey)
+choco install ffmpeg
+```
+
+```bash Windows (Manual)
+# Download from https://ffmpeg.org/download.html
+# Extract and add to PATH
+```
+
+</CodeGroup>
+
+## Verify installation
+
+Confirm ffmpeg is installed correctly:
+
+```bash
+ffmpeg -version
+```
+
+You should see version information if the installation was successful.
+
+## Clone the repository
+
+Clone the MusicBot repository to your local machine:
+
+```bash
+git clone https://github.com/spyflow/musicbot.git
+cd musicbot
+```
+
+<Note>
+Make sure all dependencies are installed before proceeding to configuration.
+</Note>
+
+## Next steps
+
+After installing dependencies, you'll need to:
+
+1. [Create a Discord bot application](/setup/discord-bot)
+2. [Configure environment variables](/setup/configuration)
+3. Run the bot with `python bot.py`

@@ -1,97 +1,158 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "MusicBot Documentation"
+description: "Bring music to your Discord server with a powerful, easy-to-use bot"
+mode: "custom"
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-br from-[#324959] via-[#2a3f50] to-[#1e2d3a] dark:from-[#0f1117] dark:via-[#1a1d27] dark:to-[#0f1117] py-20">
+  <div className="max-w-6xl mx-auto px-6 lg:px-8">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+          Play music in your Discord server with ease
+        </h1>
+        <p className="text-lg sm:text-xl text-gray-300 dark:text-gray-400 mb-8 max-w-2xl">
+          MusicBot brings YouTube music to your voice channels with queue management, caching, and multi-server support. Simple commands, powerful features.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a
+            href="/quickstart"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-black bg-[#dec546] hover:bg-[#c9b33e] rounded-lg transition-colors no-underline"
+          >
+            Get Started
+          </a>
+          <a
+            href="/usage/commands"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/30 rounded-lg transition-colors no-underline"
+          >
+            View Commands
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5">
+        <div className="relative">
+          <img
+            src="https://media.brand.dev/7b57017f-2dcd-41a1-a129-4eef6bf857a4.png"
+            alt="MusicBot icon"
+            noZoom
+            className="w-full h-auto max-w-md mx-auto"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-3">Quick Start</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Get MusicBot running in your Discord server in minutes</p>
+  
+  <Steps>
+    <Step title="Install dependencies">
+      Install the required Python packages and ffmpeg on your server.
+      
+      ```bash
+      pip install discord.py yt-dlp pynacl python-dotenv
+      sudo apt install ffmpeg
+      ```
+    </Step>
+    
+    <Step title="Configure environment variables">
+      Create a `.env` file with your Discord bot token and YouTube API key.
+      
+      ```env
+      DISCORD_BOT_TOKEN=your_discord_bot_token_here
+      YOUTUBE_API_KEY=your_youtube_api_key_here
+      ```
+      
+      <Note>You'll need to create a Discord bot application and obtain a YouTube Data API v3 key. See our [configuration guide](/setup/configuration) for details.</Note>
+    </Step>
+    
+    <Step title="Run the bot">
+      Start the bot and invite it to your server.
+      
+      ```bash
+      python bot.py
+      ```
+      
+      <Tip>Make sure the bot has permissions to join voice channels and send messages in your Discord server.</Tip>
+    </Step>
+    
+    <Step title="Play your first song">
+      Join a voice channel and use the `!play` command to start playing music.
+      
+      ```
+      !play never gonna give you up
+      ```
+      
+      The bot will search YouTube, download the audio, and start playing in your voice channel.
+    </Step>
+  </Steps>
+</div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-3">Key Features</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Everything you need for a great music experience</p>
+  
+  <CardGroup cols={2}>
+    <Card title="YouTube Integration" icon="youtube" href="/usage/playing-music">
+      Play music from YouTube URLs or search by song name with automatic video discovery.
+    </Card>
+    <Card title="Queue Management" icon="list" href="/usage/queue-management">
+      Add multiple songs to a queue and skip tracks with simple commands.
+    </Card>
+    <Card title="Smart Caching" icon="database" href="/advanced/architecture">
+      Downloaded songs are cached per server for faster playback next time.
+    </Card>
+    <Card title="Multi-Server Support" icon="server" href="/advanced/architecture">
+      Run the bot on multiple Discord servers with isolated state and queues.
+    </Card>
+    <Card title="Auto-Disconnect" icon="power-off" href="/usage/commands">
+      Bot automatically leaves after 5 minutes of inactivity to save resources.
+    </Card>
+    <Card title="Low Latency" icon="gauge-high" href="/usage/commands">
+      Check voice connection latency with the `!ping` command.
+    </Card>
+  </CardGroup>
+</div>
 
-## Make it yours
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-3">Explore the Documentation</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Learn how to set up, use, and customize MusicBot</p>
+  
+  <CardGroup cols={3}>
+    <Card title="Installation" icon="download" href="/setup/installation">
+      Install MusicBot and its dependencies
+    </Card>
+    <Card title="Configuration" icon="gear" href="/setup/configuration">
+      Set up API keys and environment variables
+    </Card>
+    <Card title="Discord Bot Setup" icon="robot" href="/setup/discord-bot">
+      Create and configure your Discord bot application
+    </Card>
+    <Card title="Commands Reference" icon="terminal" href="/usage/commands">
+      Complete list of all bot commands
+    </Card>
+    <Card title="Architecture" icon="diagram-project" href="/advanced/architecture">
+      Understand how MusicBot works internally
+    </Card>
+    <Card title="Troubleshooting" icon="wrench" href="/advanced/troubleshooting">
+      Solutions to common problems
+    </Card>
+  </CardGroup>
+</div>
 
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] p-8 sm:p-12">
+    <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-4">Ready to bring music to your server?</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 mb-6 max-w-2xl">
+      Follow our quickstart guide to get MusicBot up and running in your Discord server in just a few minutes.
+    </p>
+    <a
+      href="/quickstart"
+      className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-black bg-[#dec546] hover:bg-[#c9b33e] rounded-lg transition-colors no-underline"
+    >
+      Get Started Now
+    </a>
+  </div>
+</div>

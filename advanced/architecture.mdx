@@ -1,0 +1,339 @@
+---
+title: 'Architecture Overview'
+description: 'Technical architecture and implementation details of the MusicBot'
+---
+
+## Overview
+
+The MusicBot is built on discord.py with a multi-guild architecture that supports concurrent operation across multiple Discord servers. Each guild maintains its own isolated playback state, queue, and cache directory.
+
+## Core Components
+
+### GuildPlayerState Class
+
+The `GuildPlayerState` class (bot.py:29-46) encapsulates all playback-related state for a single guild:
+
+```python
+class GuildPlayerState:
+    """Encapsulates all playback-related state for a single guild."""
+    def __init__(self, guild_id: int, bot_instance: commands.Bot):
+        self.guild_id: int = guild_id
+        self.bot: commands.Bot = bot_instance
+        self.queue: list[str] = []  # List of file paths for songs
+        self.song_titles: list[str] = []  # List of song titles
+        self.current_song_path: str | None = None
+        self.current_song_title: str | None = None
+        self.inactive_timer: asyncio.TimerHandle | None = None
+        self.voice_client: discord.VoiceClient | None = None
+        self.last_ctx: commands.Context | None = None
+```
+
+**Key attributes:**
+- `guild_id` - Unique identifier for the Discord server
+- `queue` - List of file paths to downloaded audio files
+- `song_titles` - Parallel list of human-readable song titles
+- `current_song_path` / `current_song_title` - Currently playing track
+- `inactive_timer` - asyncio timer handle for auto-disconnect
+- `voice_client` - Discord voice connection for this guild
+- `last_ctx` - Most recent command context for sending messages
+
+### State Management
+
+Guild states are stored in a global dictionary (bot.py:47):
+
+```python
+guild_states: dict[int, GuildPlayerState] = {}
+```
+
+The `get_or_create_guild_state()` function (bot.py:49-63) provides lazy initialization:
+
+```python
+def get_or_create_guild_state(ctx: commands.Context) -> GuildPlayerState:
+    guild_id = ctx.guild.id
+    if guild_id not in guild_states:
+        logger.info(f"Creating new GuildPlayerState for guild ID: {guild_id}")
+        guild_states[guild_id] = GuildPlayerState(guild_id=guild_id, bot_instance=bot)
+    
+    guild_states[guild_id].last_ctx = ctx
+    return guild_states[guild_id]
+```
+
+This ensures each guild has isolated state without manual setup.
+
+## Music Download and Caching System
+
+### yt-dlp Configuration
+
+The bot uses yt-dlp with FFmpeg for audio extraction (bot.py:67-78):
+
+```python
+ydl_opts = {
+    'format': 'bestaudio/best',
+    'postprocessors': [{
+        'key': 'FFmpegExtractAudio',
+        'preferredcodec': 'mp3',
+        'preferredquality': '192',
+    }],
+    'noplaylist': True,
+    'quiet': True,
+    'default_search': 'ytsearch',
+}
+```
+
+### Guild-Specific Directories
+
+Each guild has its own cache directory (bot.py:278-282):
+
+```python
+guild_id = str(ctx.guild.id)
+guild_music_dir = os.path.join('music', guild_id)
+os.makedirs(guild_music_dir, exist_ok=True)
+```
+
+Structure:
+```
+music/
+├── 123456789/  # Guild ID
+│   ├── dQw4w9WgXcQ.mp3
+│   └── jNQXAC9IVRw.mp3
+└── 987654321/  # Another guild
+    └── oHg5SJYRHA0.mp3
+```
+
+### Cache-First Download Strategy
+
+The download process (bot.py:288-376) follows a three-step approach:
+
+1. **Extract video info** without downloading:
+```python
+with yt_dlp.YoutubeDL(info_ydl_opts) as ydl_info_extractor:
+    pre_info_dict = ydl_info_extractor.extract_info(url_to_download, download=False)
+video_id = pre_info_dict.get('id')
+```
+
+2. **Check cache** for existing file:
+```python
+potential_cached_path = os.path.join(guild_music_dir, f"{video_id}.{expected_ext}")
+if os.path.exists(potential_cached_path):
+    logger.info(f"Cache hit: Using existing file {potential_cached_path}")
+    file_path_to_play = potential_cached_path
+```
+
+3. **Download only if needed**:
+```python
+else:
+    download_opts = ydl_opts.copy()
+    download_opts['outtmpl'] = os.path.join(guild_music_dir, '%(id)s.%(ext)s')
+    with yt_dlp.YoutubeDL(download_opts) as ydl_downloader:
+        info_dict_download = ydl_downloader.extract_info(url_to_download, download=True)
+```
+
+This approach significantly reduces bandwidth and improves response time for repeated requests.
+
+## Queue System and Playback Flow
+
+### Queue Management
+
+Songs are added to the queue as file paths with corresponding titles (bot.py:379-383):
+
+```python
+guild_state.queue.append(file_path_to_play)
+guild_state.song_titles.append(title_to_play)
+```
+
+The queue is processed FIFO (First In, First Out) by the `play_next_song()` function.
+
+### Playback Flow
+
+```mermaid
+graph TD
+    A[User: !play song] --> B[Download/Cache Check]
+    B --> C[Add to Queue]
+    C --> D{Currently Playing?}
+    D -->|No| E[play_next_song]
+    D -->|Yes| F[Wait in Queue]
+    E --> G[FFmpegPCMAudio]
+    G --> H[voice_client.play]
+    H --> I[Song Playing]
+    I --> J[song_finished callback]
+    J --> K[cleanup]
+    K --> E
+```
+
+### play_next_song Function
+
+Core playback logic (bot.py:570-660):
+
+```python
+def play_next_song(guild_state: GuildPlayerState):
+    if guild_state.queue:
+        file_path = guild_state.queue.pop(0)
+        song_title = guild_state.song_titles.pop(0)
+        
+        guild_state.current_song_path = file_path
+        guild_state.current_song_title = song_title
+        
+        audio_source = discord.FFmpegPCMAudio(file_path)
+        voice_client.play(
+            audio_source,
+            after=lambda e: song_finished(file_path, guild_state, error=e)
+        )
+        
+        # Reset inactivity timer
+        guild_state.inactive_timer = guild_state.bot.loop.call_later(
+            inactive_time, check_inactive, guild_state
+        )
+```
+
+Key features:
+- Pops from queue (FIFO)
+- Updates current song state
+- Creates FFmpeg audio source
+- Registers `song_finished` callback
+- Resets inactivity timer
+
+### song_finished Callback
+
+Executed when playback completes (bot.py:663-698):
+
+```python
+def song_finished(file_path: str, guild_state: GuildPlayerState, error=None):
+    if error:
+        logger.error(f"Playback error: {error}")
+    
+    cleanup(file_path)  # Log retention
+    guild_state.current_song_path = None
+    guild_state.current_song_title = None
+    
+    if voice_client and voice_client.is_connected():
+        play_next_song(guild_state)  # Play next
+    else:
+        guild_state.queue.clear()  # Disconnect cleanup
+```
+
+## Inactivity Timer Mechanism
+
+### Configuration
+
+Inactivity timeout is set to 300 seconds (5 minutes) (bot.py:25):
+
+```python
+inactive_time = 300  # Time in seconds before bot disconnects
+```
+
+### Timer Lifecycle
+
+1. **Timer starts** when playback begins (bot.py:635-639):
+```python
+if guild_state.inactive_timer:
+    guild_state.inactive_timer.cancel()
+guild_state.inactive_timer = guild_state.bot.loop.call_later(
+    inactive_time, check_inactive, guild_state
+)
+```
+
+2. **Timer resets** with each new song
+3. **Timer fires** if no activity for 300 seconds
+
+### check_inactive Function
+
+Handles inactivity disconnect (bot.py:701-741):
+
+```python
+def check_inactive(guild_state: GuildPlayerState):
+    # If currently playing, do nothing
+    if guild_state.current_song_path or voice_client.is_playing():
+        return
+    
+    # Disconnect and cleanup
+    if voice_client and voice_client.is_connected():
+        asyncio.run_coroutine_threadsafe(voice_client.disconnect(), bot.loop)
+        guild_state.voice_client = None
+        guild_state.queue.clear()
+        guild_state.song_titles.clear()
+```
+
+This prevents the bot from staying connected indefinitely in empty voice channels.
+
+## Multi-Guild Support
+
+### Isolation Guarantees
+
+Each guild has completely isolated:
+
+1. **Playback state** - Separate queues, current songs, timers
+2. **Voice connections** - Independent voice clients per guild
+3. **Cache directories** - Guild-specific download folders
+4. **Command context** - Separate message channels
+
+### Concurrent Operation
+
+The bot can simultaneously:
+- Play different songs in multiple guilds
+- Download different videos for different guilds
+- Manage independent inactivity timers
+- Process commands from multiple servers
+
+Example scenario:
+```python
+# Guild 123: Playing song A, 3 songs in queue
+guild_states[123].current_song_title = "Song A"
+guild_states[123].queue = ["path/B.mp3", "path/C.mp3", "path/D.mp3"]
+
+# Guild 456: Playing song X, empty queue
+guild_states[456].current_song_title = "Song X"
+guild_states[456].queue = []
+
+# Both operate independently without interference
+```
+
+## YouTube Search Integration
+
+The bot supports both direct URLs and search queries (bot.py:113-159):
+
+```python
+def search_youtube(prompt: str):
+    params = {
+        'q': prompt,
+        'part': 'snippet',
+        'type': 'video',
+        'key': YOUTUBE_API_KEY,
+        'maxResults': 1
+    }
+    response = requests.get('https://www.googleapis.com/youtube/v3/search', params=params)
+    data = response.json()
+    
+    if data.get('items'):
+        first_video_id = data['items'][0]['id']['videoId']
+        return f'https://www.youtube.com/watch?v={first_video_id}'
+```
+
+This allows users to type `!play never gonna give you up` instead of requiring full URLs.
+
+## Error Handling and Recovery
+
+The architecture includes multiple layers of error handling:
+
+1. **Download errors** - Caught and reported (bot.py:403-406)
+2. **File not found** - Skip to next song (bot.py:611-624)
+3. **Voice connection errors** - Cleanup and notify (bot.py:253-257)
+4. **API errors** - Logged with details (bot.py:151-159)
+
+See the [Troubleshooting](/advanced/troubleshooting) guide for common issues and solutions.
+
+## Performance Considerations
+
+### Memory Management
+- Files are cached to disk, not memory
+- Queue stores file paths (strings), not audio data
+- Cache cleanup on `!leave` or `!clearcache`
+
+### Network Optimization
+- Cache-first strategy reduces repeated downloads
+- Best audio quality selected automatically
+- Timeout on API requests (5 seconds)
+
+### Concurrency
+- Async/await for I/O operations
+- Non-blocking voice playback
+- asyncio event loop for timers

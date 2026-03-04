@@ -1,0 +1,89 @@
+---
+title: Introduction
+description: Learn about MusicBot - a Discord bot for streaming music from YouTube in voice channels with queue management and caching
+---
+
+MusicBot is a Discord bot that brings YouTube music playback directly to your Discord voice channels. Built with Python and discord.py, it provides a seamless music streaming experience for your Discord community.
+
+## What is MusicBot?
+
+MusicBot connects to your Discord voice channels and plays audio from YouTube videos. Simply provide a song name or YouTube URL, and the bot will download, cache, and stream the audio to your voice channel.
+
+The bot is designed for multi-server environments with guild-specific queue management, automatic caching, and intelligent inactivity handling.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="YouTube integration" icon="youtube">
+    Search for songs by name or use direct YouTube URLs. The bot uses the YouTube Data API v3 for intelligent search results.
+  </Card>
+  
+  <Card title="Queue management" icon="list">
+    Add multiple songs to a queue. Each Discord server has its own independent queue and playback state.
+  </Card>
+  
+  <Card title="Smart caching" icon="database">
+    Downloaded songs are cached per server to reduce bandwidth and improve playback speed for repeated requests.
+  </Card>
+  
+  <Card title="Auto-disconnect" icon="clock">
+    The bot automatically leaves voice channels after 5 minutes of inactivity to free up resources.
+  </Card>
+</CardGroup>
+
+## Use cases
+
+**Community music sessions**  
+Let your community members queue up their favorite songs and enjoy music together in voice channels.
+
+**Background music**  
+Provide ambient music for gaming sessions, study groups, or casual hangouts.
+
+**Personal DJ**  
+Quickly play music on demand without leaving Discord or switching apps.
+
+## How it works
+
+MusicBot uses several key technologies:
+
+- **discord.py** - Connects to Discord and handles voice channel operations
+- **yt-dlp** - Downloads and extracts audio from YouTube videos
+- **FFmpeg** - Processes and streams audio to Discord voice channels
+- **YouTube Data API v3** - Searches for videos based on user queries
+
+<Note>
+  Each Discord server gets its own playback state, queue, and cache directory. This ensures that multiple servers can use the bot simultaneously without conflicts.
+</Note>
+
+## Architecture highlights
+
+The bot implements a `GuildPlayerState` class that encapsulates all playback-related state for each Discord server:
+
+```python
+class GuildPlayerState:
+    def __init__(self, guild_id: int, bot_instance: commands.Bot):
+        self.guild_id: int = guild_id
+        self.queue: list[str] = []  # List of file paths for songs
+        self.song_titles: list[str] = []  # List of song titles
+        self.current_song_path: str | None = None
+        self.voice_client: discord.VoiceClient | None = None
+        self.inactive_timer: asyncio.TimerHandle | None = None
+```
+
+This architecture allows the bot to:
+- Manage multiple servers simultaneously
+- Maintain separate queues for each server
+- Handle server-specific caching and cleanup
+- Track inactivity independently per server
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get your bot running in under 10 minutes
+  </Card>
+  
+  <Card title="Commands" icon="terminal" href="/usage/commands">
+    Learn all available bot commands
+  </Card>
+</CardGroup>
